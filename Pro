@@ -1,0 +1,129 @@
+-- ESP Highlight con Mini Menu (PRO)
+-- Negro / Gris | Activar / Desactivar
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- CONFIG ESP
+local OUTLINE_COLOR = Color3.fromRGB(255, 0, 0)
+local FILL_TRANSPARENCY = 1
+local OUTLINE_TRANSPARENCY = 0
+
+local espEnabled = false
+local espObjects = {}
+
+-- ================= ESP =================
+
+local function removeESP()
+	for _, hl in pairs(espObjects) do
+		if hl and hl.Parent then
+			hl:Destroy()
+		end
+	end
+	table.clear(espObjects)
+end
+
+local function applyESP(player)
+	if player == LocalPlayer then return end
+
+	local function onCharacter(char)
+		if not espEnabled then return end
+		if char:FindFirstChild("ESP_Highlight") then return end
+
+		local hl = Instance.new("Highlight")
+		hl.Name = "ESP_Highlight"
+		hl.Adornee = char
+		hl.FillColor = OUTLINE_COLOR
+		hl.FillTransparency = FILL_TRANSPARENCY
+		hl.OutlineColor = OUTLINE_COLOR
+		hl.OutlineTransparency = OUTLINE_TRANSPARENCY
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Parent = char
+
+		table.insert(espObjects, hl)
+	end
+
+	if player.Character then
+		onCharacter(player.Character)
+	end
+
+	player.CharacterAdded:Connect(onCharacter)
+end
+
+local function enableESP()
+	espEnabled = true
+	for _, plr in ipairs(Players:GetPlayers()) do
+		applyESP(plr)
+	end
+end
+
+local function disableESP()
+	espEnabled = false
+	removeESP()
+end
+
+Players.PlayerAdded:Connect(function(plr)
+	if espEnabled then
+		applyESP(plr)
+	end
+end)
+
+-- ================= UI =================
+
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "ESP_Menu"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 160, 0, 90)
+frame.Position = UDim2.new(0, 20, 0, 200)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 8)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 25)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+title.Text = "ESP Players"
+title.TextColor3 = Color3.fromRGB(220, 220, 220)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.BorderSizePixel = 0
+
+local btn = Instance.new("TextButton", frame)
+btn.Size = UDim2.new(1, -20, 0, 30)
+btn.Position = UDim2.new(0, 10, 0, 40)
+btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.Gotham
+btn.TextSize = 14
+btn.Text = "ACTIVAR"
+btn.BorderSizePixel = 0
+
+local btnCorner = Instance.new("UICorner", btn)
+btnCorner.CornerRadius = UDim.new(0, 6)
+
+-- Minimizar
+local minimized = false
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		minimized = not minimized
+		btn.Visible = not minimized
+		frame.Size = minimized and UDim2.new(0, 160, 0, 25) or UDim2.new(0, 160, 0, 90)
+	end
+end)
+
+-- Botón activar / desactivar
+btn.MouseButton1Click:Connect(function()
+	if espEnabled then
+		disableESP()
+		btn.Text = "ACTIVAR"
+	else
+		enableESP()
+		btn.Text = "DESACTIVAR"
+	end
+end)
